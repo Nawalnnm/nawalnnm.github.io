@@ -4509,13 +4509,14 @@ function frUI(){const box=$('frBox');if(!box)return;box.classList.toggle('hide',
   const L=$('frRows');if(!FR.list.length){L.innerHTML='<p class="note">'+frEsc(t('frNone'))+'</p>';return}
   L.innerHTML=FR.list.map((f,i)=>{const on=frIsOn(f);return '<div class="frRow"><i style="background:'+(on?'#5fe08a':'#7a8894')+'"></i><b>'+frEsc(f.name)+'</b><span class="note">'+frEsc(on?t('frOn'):t('frOff'))+'</span><button class="frP" data-i="'+i+'"'+(on?'':' disabled')+'>'+frEsc(t('frPlay'))+'</button><button class="frX" data-i="'+i+'">✕</button></div>'}).join('')}
 function frDrawQR(){const c=$('frQR');if(!c||typeof qrcode==='undefined')return;try{const q=qrcode(0,'M');q.addData(location.origin+location.pathname+'?add='+FR.id);q.make();const n=q.getModuleCount(),s=Math.floor(150/(n+4));c.width=c.height=s*(n+4);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+2)*s,(r+2)*s,s,s)}catch(e){}}
-async function frPlayWith(f){frInvSend(f.id,'play');netJoin(f.id)}
+function frRoom(a,b){return String(Math.min(+a,+b)).padStart(6,'0')}
+async function frPlayWith(f){frInvSend(f.id,'play');netLeave();netJoin(frRoom(FR.id,f.id))}
 function frInvSend(fid,k){fbReq('/inv/'+fid+'/'+FR.id,'PUT',{k,t:{'.sv':'timestamp'}})}
 async function frBeat(){if(!FB_DB||document.hidden)return;const v=await fbReq('/online/'+FR.id,'PUT',{'.sv':'timestamp'});if(typeof v==='number')FR.off=v-Date.now()}
 async function frPoll(){if(!FB_DB||document.hidden)return;
   const inv=await fbReq('/inv/'+FR.id);if(inv&&typeof inv==='object'){for(const from in inv){if(!/^\d{6}$/.test(from))continue;const it=inv[from]||{};fbReq('/inv/'+FR.id+'/'+from,'DELETE');
       if(it.k==='add'){if(!FR.list.some(f=>f.id===from))frAdd(from,t('frDef'),true)}
-      else if(it.k==='play'){const f=FR.list.find(f=>f.id===from);if(f&&!(NET.room&&NET.code===FR.id))frInvite(f)}}}
+      else if(it.k==='play'){const f=FR.list.find(f=>f.id===from);if(f&&!(NET.room&&NET.code===frRoom(FR.id,from)))frInvite(f)}}}
   await Promise.all(FR.list.map(async f=>{const v=await fbReq('/online/'+f.id);if(typeof v==='number')FR.seen[f.id]=v}));frUI()}
 function frInvite(f){const b=$('frInv');$('frInvT').textContent=f.name+t('frWants');b.classList.remove('hide');FR.inv=f;clearTimeout(FR.invT);FR.invT=setTimeout(()=>b.classList.add('hide'),30000)}
 let frStream=null;
@@ -4538,7 +4539,7 @@ function frScanStop(){if(frStream){frStream.getTracks().forEach(k=>k.stop());frS
   $('frAddB').addEventListener('click',()=>{if(frAdd($('frNum').value))$('frNum').value=''});
   $('frRows').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const f=FR.list[+b.dataset.i];if(!f)return;
     if(b.classList.contains('frP'))frPlayWith(f);else if(confirm(t('frDel'))){FR.list.splice(+b.dataset.i,1);frSave();frUI()}});
-  $('frInvY').addEventListener('click',()=>{$('frInv').classList.add('hide');if(FR.inv){netLeave();netJoin(FR.id)}});
+  $('frInvY').addEventListener('click',()=>{$('frInv').classList.add('hide');if(FR.inv){netLeave();netJoin(frRoom(FR.id,FR.inv.id))}});
   $('frInvN').addEventListener('click',()=>$('frInv').classList.add('hide'));
   ['bOnlineT','bOnlineP'].forEach(id=>$(id)&&$(id).addEventListener('click',()=>{frDrawQR();frUI();frPoll()}));
   if(FB_DB){const m=location.search.match(/[?&]add=(\d{6})(?!\d)/);if(m){setTimeout(()=>{frAdd(m[1]);$('net').classList.remove('hide');netUI();frDrawQR();frUI()},1500);try{history.replaceState(null,'',location.pathname)}catch(e){}}
