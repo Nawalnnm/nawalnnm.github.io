@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.nawalnnm.twa",
+        "sha256_cert_fingerprints": ["5E:B5:0E:90:5D:C7:70:BF:FB:71:35:9B:E6:41:A4:46:25:12:3F:22:28:6B:E1:20:30:B6:CB:64:49:5C:FC:0A"]
+      }
+    }]
