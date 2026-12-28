@@ -3341,11 +3341,11 @@ function updPlayer(dt){
   if(P.atkT>0){const k=1-P.atkT/.38,e=k<.35?k/.35:1-(k-.35)/.65*.6;M.arms[1].rotation.x=.4+e*1.2;M.arms[1].rotation.z=0;M.arms[1].position.z=-e*.35;M.sword.rotation.x=-PI/2*Math.min(1,k*3);arcM.material.opacity=0}else{M.arms[1].rotation.x=sw*.7;M.arms[1].rotation.z=0;M.arms[1].position.z=0;M.sword.rotation.x=0;arcM.material.opacity=0}
   arcM.position.set(P.pos.x,P.pos.y+1.1,P.pos.z);arcM.rotation.z=P.yaw-PI/2+PI;
   if(!P.onG){M.legs[0].rotation.x=-.6;M.legs[1].rotation.x=.3}
-  if(P.swim){m.rotation.x=-1.15;m.position.y+=.35;const s=Math.sin(time*(P.dashing?11:6));M.arms[0].rotation.x=-1.6+s*1.4;M.arms[1].rotation.x=-1.6-s*1.4;M.legs[0].rotation.x=s*.5;M.legs[1].rotation.x=-s*.5}
+  if(P.swim){m.rotation.x=-1.42;m.position.y+=.62;const s=Math.sin(time*(P.dashing?11:6));M.arms[0].rotation.x=-1.6+s*1.4;M.arms[1].rotation.x=-1.6-s*1.4;M.legs[0].rotation.x=s*.5;M.legs[1].rotation.x=-s*.5}
   if(P.guard){M.arms[0].rotation.x=-1.45;M.arms[0].rotation.z=-.55}
   if(P.glide){M.arms[0].rotation.x=-2.9;M.arms[1].rotation.x=-2.9;M.arms[0].rotation.z=.25;M.arms[1].rotation.z=-.25;M.cape.rotation.x=1.25}else M.cape.rotation.x=.15+Math.min(.9,hs*.09)+Math.sin(time*7)*.05;
   M.tail.rotation.x=.4+Math.sin(time*9)*.15+hs*.03;
-  m.rotation.x=P.swim?-1.15:(P.dashing||P.dashT>0)&&P.onG?-.28:0;m.position.y+=Math.abs(sw)*.06;
+  m.rotation.x=P.swim?-1.42:(P.dashing||P.dashT>0)&&P.onG?-.28:0;m.position.y+=Math.abs(sw)*.06;
   m.visible=!(P.inv>0&&Math.floor(time*20)%2===0&&P.inv<1.05);
 }
 function thunderStrike(x,z){if(!hasSage('thunder'))return;bolt(x,0,z);let bd=4,tg=null;for(const e of ents){if(e.dead)continue;const d=Math.hypot(e.pos.x-x,e.pos.z-z);if(d<bd){bd=d;tg=e}}if(tg){damageEnemy(tg,6);if(!tg.dead)tg.stun=2.5}else if(boss&&Math.hypot(boss.pos.x-x,boss.pos.z-z)<5){if(boss.kind==='scarab'){boss.st='stun';boss.t=2}else{boss.st='down';boss.t=2.5}}}
@@ -4026,7 +4026,7 @@ $('bNetX').addEventListener('click',()=>$('net').classList.add('hide'));
 $('bGoFriend').addEventListener('click',goFriend);
 // ================= boats and diving
 const BOATS=[];const boatAnchors=[[0,150],[-165,55],[-112,42],[165,-25],[60,175]];
-function makeBoat(){const g=new THREE.Group();const wood=lam('#8a5a32'),dk=lam('#5a3a1e'),cl=new THREE.MeshLambertMaterial({color:C('#f3ead8'),side:THREE.DoubleSide});
+function makeBoatOld(){const g=new THREE.Group();const wood=lam('#8a5a32'),dk=lam('#5a3a1e'),cl=new THREE.MeshLambertMaterial({color:C('#f3ead8'),side:THREE.DoubleSide});
   const hull=new THREE.Mesh(BOX(1.9,.7,4.6),wood);hull.position.y=.15;g.add(hull);const bow=new THREE.Mesh(CONE(.95,1.6,4),wood);bow.rotation.x=-PI/2;bow.rotation.y=PI/4;bow.scale.set(1,1,.5);bow.position.set(0,.15,-3.1);g.add(bow);
   const rim=new THREE.Mesh(BOX(2.05,.18,4.7),dk);rim.position.y=.55;g.add(rim);const seat=new THREE.Mesh(BOX(1.7,.12,.5),dk);seat.position.set(0,.45,.9);g.add(seat);
   const mast=new THREE.Mesh(CYL(.08,.1,4.4,6),dk);mast.position.set(0,2.6,-.5);g.add(mast);
@@ -4055,7 +4055,7 @@ function boatStep(dt,wx,wz,mag){const b=P.boat,M=P.M;
   const m=P.mesh;m.position.copy(P.pos);m.rotation.set(0,P.yaw,0);M.legs[0].rotation.x=M.legs[1].rotation.x=-1.4;M.arms[0].rotation.x=M.arms[1].rotation.x=-.9;M.arms[0].rotation.z=M.arms[1].rotation.z=0;M.cape.rotation.x=.4+Math.min(.8,b.sp*.06);
   m.visible=true;return true}
 function updBoats(dt){for(const b of BOATS){const bob=Math.sin(time*1.6+b.x)*.06;b.m.position.set(b.x,-.05+bob,b.z);b.m.rotation.set(Math.sin(time*1.2+b.z)*.03,b.yaw,Math.sin(time*1.4+b.x)*(P.boat===b?.05:.03));
-    if(b.m.userData.sail)b.m.userData.sail.scale.z=1+Math.min(.3,b.sp*.03);b.inter.x=b.x;b.inter.z=b.z;b.inter.r=P.boat?0:3.6}}
+    if(b.m.userData.sail)b.m.userData.sail.scale.x=1+Math.min(.5,b.sp*.05);b.inter.x=b.x;b.inter.z=b.z;b.inter.r=P.boat?0:3.6}}
 // dive button: shows only while swimming
 function updDiveBtn(){const d=$('bDive'),s=$('bShield');if(!d)return;const sw=mode==='world'&&P&&P.swim&&!P.boat;d.classList.toggle('hide',!sw);if(s)s.classList.toggle('hide',sw||!!P.boat)}
 
@@ -4639,7 +4639,7 @@ function natWater(m){if(NAT.depth)NAT.depth.dispose();const dep=NAT.depth=natDep
   m.onBeforeCompile=s=>{s.uniforms.uDep={value:dep};s.uniforms.uT=NAT.t;
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWxz;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWxz=(modelMatrix*vec4(transformed,1.)).xz;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vWxz;uniform sampler2D uDep;uniform float uT;')
-      .replace('#include <color_fragment>','#include <color_fragment>\nfloat dd=texture2D(uDep,(vWxz+260.)/520.).r;vec3 wb=diffuseColor.rgb;vec3 wSh=mix(wb,vec3(.42,.95,.86),.55),wDp=wb*vec3(.42,.55,.68);diffuseColor.rgb=mix(wSh,wDp,smoothstep(0.,.9,dd));\nfloat fo=(1.-smoothstep(0.,.13,dd))*(.55+.45*sin(dd*70.-uT*2.2+vWxz.x*.15+vWxz.y*.1));fo=clamp(fo,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.99,1.),fo*.85);diffuseColor.a=min(1.,mix(.58,.9,smoothstep(0.,.6,dd))+fo*.3);')
+      .replace('#include <color_fragment>','#include <color_fragment>\nfloat dd=texture2D(uDep,(vWxz+260.)/520.).r;vec3 wb=diffuseColor.rgb;vec3 wSh=mix(wb,vec3(.36,.88,.82),.45),wDp=wb*vec3(.42,.55,.68);diffuseColor.rgb=mix(wSh,wDp,smoothstep(0.,.9,dd));\nfloat fo=(1.-smoothstep(0.,.13,dd))*(.55+.45*sin(dd*70.-uT*2.2+vWxz.x*.15+vWxz.y*.1));fo=clamp(fo,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.99,1.),fo*.85);diffuseColor.a=min(1.,mix(.66,.93,smoothstep(0.,.3,dd))+fo*.3);')
       
       .replace('#include <output_fragment>','float wFr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);outgoingLight=mix(outgoingLight,vec3(.78,.92,1.),wFr*.6);\n#include <output_fragment>');
     if(m.normalMap)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;','vec3 mapN = texture2D( normalMap, vUv ).xyz + texture2D( normalMap, vUv*.61+vec2(-uT*.011,uT*.017) ).xyz - 1.0;'))}}
@@ -4663,6 +4663,36 @@ function natGrassPlace(px,pz){const im=NAT.gIm,cs=.78,R=19,ci=Math.floor(px/cs),
 function updNature(dt){NAT.t.value=time;const want=mode==='world';const key=WORLD+'|'+Q.grass+'|'+Q.sh;
   if(want&&NAT.key!==key){NAT.key=key;natGrassBuild()}if(NAT.gIm)NAT.gIm.visible=want;if(!want||!NAT.gIm||typeof P==='undefined'||!P.pos)return;
   if(Math.hypot(P.pos.x-NAT.last[0],P.pos.z-NAT.last[1])>4)natGrassPlace(P.pos.x,P.pos.z)}
+// ================= smooth wooden dhow boats: curved plank hull, billowing lateen sail, ropes and a glowing lantern
+function natHull(L,W,D){const NL=20,NC=12,pos=[],col=[],idx=[],wood=C('#8a5a32'),dark=C('#6b4426'),band=C('#2f9c92'),c=new THREE.Color(),rows=[];
+  for(let i=0;i<=NL;i++){const t=i/NL,z=(t-.5)*L,s=Math.sin(Math.PI*t),w=W*Math.pow(s,.6)+.03,e=Math.abs(t-.5)*2,top=D*.42+.42*Math.pow(e,2.4)*(t<.5?1.25:.8),keel=-D*.58*Math.pow(s,.35);rows.push([w,top]);
+    for(let j=0;j<=NC;j++){const u=j/NC*2-1,x=u*w,y=keel+(top-keel)*Math.pow(Math.abs(u),1.7);pos.push(x,y,z);const k=(y-keel)/(top-keel+1e-3),pl=Math.floor((y+D)/.13)%2;
+      if(k>.86&&k<.95)c.copy(band);else c.copy(pl?wood:dark).multiplyScalar(.9+hash(i,j*7+pl)*.12);col.push(c.r,c.g,c.b)}}
+  for(let i=0;i<NL;i++)for(let j=0;j<NC;j++){const a=i*(NC+1)+j,b=a+1,c2=a+NC+1,d=c2+1;idx.push(a,c2,b,b,c2,d)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return{g,rows}}
+function natSail(F,T,B,col){const N=10,pos=[],cols=[],idx=[],c=C(col),v=new V3(),cc=new THREE.Color();let id=0;const map={};
+  for(let i=0;i<=N;i++)for(let j=0;j<=N-i;j++){const a=i/N,b=j/N,cw=1-a-b;v.set(F.x*cw+T.x*a+B.x*b,F.y*cw+T.y*a+B.y*b,F.z*cw+T.z*a+B.z*b);const bil=Math.sin(Math.PI*Math.min(1,a+b))*Math.sqrt(Math.max(0,cw*a+cw*b+a*b))*1.1;v.x+=bil;pos.push(v.x,v.y,v.z);
+    cc.copy(c).multiplyScalar(Math.floor(a*6)%2?.93:1);cols.push(cc.r,cc.g,cc.b);map[i+','+j]=id++}
+  for(let i=0;i<N;i++)for(let j=0;j<N-i;j++){const p=map[i+','+j],q=map[(i+1)+','+j],r=map[i+','+(j+1)];idx.push(p,q,r);if(j<N-i-1){const s=map[(i+1)+','+(j+1)];idx.push(q,s,r)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.setIndex(idx);g.computeVertexNormals();return g}
+let NAT_GLOW=null;function natGlowTex(){if(NAT_GLOW)return NAT_GLOW;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,230,160,1)');gr.addColorStop(.35,'rgba(255,190,90,.55)');gr.addColorStop(1,'rgba(255,160,60,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return NAT_GLOW=new THREE.CanvasTexture(c)}
+function makeBoat(){const g=new THREE.Group(),L=5.4,W=1.05,D=.9;const hm=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),dk=lam('#4e321b');
+  const H0=natHull(L,W,D),hull=new THREE.Mesh(H0.g,hm);hull.position.set(0,.2,-.25);g.add(hull);
+  const dy=.3,hw=t=>{const sn=Math.sin(Math.PI*t),w=W*Math.pow(sn,.6)+.03,e=Math.abs(t-.5)*2,top=D*.42+.42*Math.pow(e,2.4)*(t<.5?1.25:.8),keel=-D*.58*Math.pow(sn,.35);return dy<=keel?0:w*Math.pow(Math.min(1,(dy-keel)/(top-keel)),1/1.7)*.96};
+  const ds=new THREE.Shape(),NS=24;for(let i=0;i<=NS;i++){const t=i/NS;ds[i?'lineTo':'moveTo'](hw(t),(t-.5)*L)}for(let i=NS;i>=0;i--){const t=i/NS;ds.lineTo(-hw(t),(t-.5)*L)}
+  const deck=new THREE.Mesh(new THREE.ShapeGeometry(ds),lam('#a8794a'));deck.rotation.x=PI/2;deck.position.set(0,.2+dy,-.25);g.add(deck);
+  for(let k=-3;k<=3;k++){const t=.5+k*.11,w=hw(t);if(w<.1)continue;const pl=new THREE.Mesh(BOX(w*2,.025,.05),dk);pl.position.set(0,.2+dy+.015,-.25+(t-.5)*L);g.add(pl)}
+  const seat=new THREE.Mesh(BOX(1.5,.1,.42),dk);seat.position.set(0,.56,.95);g.add(seat);
+  const mast=new THREE.Mesh(CYL(.07,.11,4.6,8),dk);mast.position.set(0,2.7,-.6);mast.rotation.x=-.08;g.add(mast);
+  const F=new V3(0,1.25,-3.0),T=new V3(0,5.3,1.6),B=new V3(0,.95,1.5);
+  const yard=new THREE.Mesh(CYL(.045,.06,F.distanceTo(T)+.4,6),dk);yard.position.copy(F).lerp(T,.5);yard.quaternion.setFromUnitVectors(new V3(0,1,0),T.clone().sub(F).normalize());g.add(yard);
+  const sl=new THREE.Mesh(natSail(F,T,B,'#f1e6cf'),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));const sw=new THREE.Group();sw.add(sl);g.add(sw);g.userData.sail=sw;
+  const rp=new THREE.LineBasicMaterial({color:C('#3a2a1a')}),line=(a,b)=>{const q=new THREE.BufferGeometry().setFromPoints([a,b]);g.add(new THREE.Line(q,rp))};
+  line(new V3(0,4.95,-.6),new V3(0,1.0,-2.95));line(T.clone(),new V3(0,.75,2.35));line(new V3(0,4.95,-.6),new V3(.95,.6,.6));line(new V3(0,4.95,-.6),new V3(-.95,.6,.6));line(B.clone(),new V3(.6,.65,1.9));
+  const pole=new THREE.Mesh(CYL(.03,.03,.9,5),dk);pole.position.set(.55,.95,2.05);g.add(pole);
+  const lan=new THREE.Mesh(BOX(.16,.22,.16),new THREE.MeshBasicMaterial({color:C('#ffd27a')}));lan.position.set(.55,1.45,2.05);g.add(lan);
+  const gs=new THREE.Sprite(new THREE.SpriteMaterial({map:natGlowTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.85}));gs.scale.set(1.5,1.5,1);gs.position.copy(lan.position);g.add(gs);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
 // ================= UI helpers
 let pendingGust=false,pendingSage=null,toastT=0,bannerT=0,dlgQ=null,dlgDone=null,rewardOpen=false,mapOpen=false,paused=false,fading=false,lastRegion='';
 function toast(s){const e=$('toast');e.textContent=s;e.style.opacity=1;toastT=3.2}
