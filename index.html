@@ -2693,6 +2693,7 @@ function makeWaterTex(){const c=document.createElement('canvas');c.width=c.heigh
 function buildWater(){
   if(Q.wn&&!waterTex)waterTex=makeWaterTex();
   const m=new THREE.MeshPhongMaterial({color:C('#2a9fcf'),transparent:true,opacity:.82,shininess:120,specular:C('#cfefff'),normalMap:Q.wn?waterTex:null,normalScale:new THREE.Vector2(.35,.35),depthWrite:false});
+  natWater(m);
   waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),m);waterMesh.rotation.x=-PI/2;waterMesh.position.y=WATER-.05;waterMesh.renderOrder=2;
   const deep=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),lam('#0f5d7c'));deep.rotation.x=-PI/2;deep.position.y=-8.6;
   worldG.add(waterMesh,deep);
@@ -2713,7 +2714,7 @@ function buildTerrain(){
     tcol(c,x,y,z,nn.getY(i));const jit=.94+hash(Math.floor(x*3),Math.floor(z*3))*.1;
     for(let k=0;k<3;k++){col[(i+k)*3]=c.r*jit;col[(i+k)*3+1]=c.g*jit;col[(i+k)*3+2]=c.b*jit}}
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
-  terrain=new THREE.Mesh(g,MV);terrain.receiveShadow=true;worldG.add(terrain);
+  terrain=new THREE.Mesh(g,natGround());terrain.receiveShadow=true;worldG.add(terrain);
 }
 
 // ================= vegetation and rocks
@@ -4626,6 +4627,39 @@ function updAmb(dt){if(!camera||(mode!=='world'&&mode!=='dungeon')){if(AMB.pts)A
   for(let i=0;i<AMB.N;i++){const j=i*3;AMB.vel[i]+=dt;a[j]+=Math.sin(AMB.vel[i]*.7+i)*st.drift*dt;a[j+2]+=Math.cos(AMB.vel[i]*.5+i)*st.drift*dt;a[j+1]+=(st.rise-st.fall)*dt+Math.sin(AMB.vel[i]*2)*.05*dt;
     let x=a[j]-cx,y=a[j+1]-cy,z=a[j+2]-cz;if(x>25)a[j]-=50;else if(x<-25)a[j]+=50;if(z>25)a[j+2]-=50;else if(z<-25)a[j+2]+=50;if(y>12)a[j+1]-=22;else if(y<-10)a[j+1]+=22}
   AMB.pts.geometry.attributes.position.needsUpdate=true}
+// ================= nicer nature: shallow water colours with shore foam, crossing ripples, softer grass colours, thick swaying grass near the player
+const NAT={t:{value:0},depth:null,gIm:null,gMat:null,last:[1e9,1e9],key:'',n:0};
+function natDepthTex(){const S=256,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),id=x.createImageData(S,S);
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const wx=(i+.5)/S*520-260,wz=(j+.5)/S*520-260,h=H(wx,wz),d=h>WATER?0:Math.min(1,(WATER-h)/3.5),k=(j*S+i)*4;id.data[k]=d*255;id.data[k+1]=0;id.data[k+2]=0;id.data[k+3]=255}
+  x.putImageData(id,0,0);const t=new THREE.CanvasTexture(c);t.flipY=false;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;return t}
+const NAT_NOISE='float natH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float natN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(natH(i),natH(i+vec2(1.,0.)),f.x),mix(natH(i+vec2(0.,1.)),natH(i+vec2(1.,1.)),f.x),f.y);}';
+function natWater(m){if(!Q.wn)return;if(NAT.depth)NAT.depth.dispose();const dep=NAT.depth=natDepthTex();
+  m.customProgramCacheKey=()=>'natW';
+  m.onBeforeCompile=s=>{s.uniforms.uDep={value:dep};s.uniforms.uT=NAT.t;
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWxz;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWxz=(modelMatrix*vec4(transformed,1.)).xz;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vWxz;uniform sampler2D uDep;uniform float uT;')
+      .replace('#include <color_fragment>','#include <color_fragment>\nfloat dd=texture2D(uDep,(vWxz+260.)/520.).r;vec3 wb=diffuseColor.rgb;vec3 wSh=mix(wb,vec3(.42,.95,.86),.55),wDp=wb*vec3(.42,.55,.68);diffuseColor.rgb=mix(wSh,wDp,smoothstep(0.,.9,dd));\nfloat fo=(1.-smoothstep(0.,.13,dd))*(.55+.45*sin(dd*70.-uT*2.2+vWxz.x*.15+vWxz.y*.1));fo=clamp(fo,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.99,1.),fo*.85);diffuseColor.a=min(1.,mix(.58,.9,smoothstep(0.,.6,dd))+fo*.3);')
+      .replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;','vec3 mapN = texture2D( normalMap, vUv ).xyz + texture2D( normalMap, vUv*.61+vec2(-uT*.011,uT*.017) ).xyz - 1.0;'))}}
+function natGround(){if(!Q.wn)return MV;const m=MV.clone();m.customProgramCacheKey=()=>'natG';
+  m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vGxz;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGxz=(modelMatrix*vec4(transformed,1.)).xz;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vGxz;'+NAT_NOISE)
+      .replace('#include <color_fragment>','#include <color_fragment>\nfloat gn=natN(vGxz*.18)*.55+natN(vGxz*.9)*.3+natN(vGxz*5.)*.15;float grn=smoothstep(0.,.08,diffuseColor.g-max(diffuseColor.r,diffuseColor.b));diffuseColor.rgb*=mix(1.,.74+gn*.42,grn);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.08,.82),grn*smoothstep(.62,.8,natN(vGxz*.07+7.))*.6);')};return m}
+function natTuft(){const b=[];for(let i=0;i<6;i++){const a=i/6*TAU+.3,r=.08+(i%3)*.06;b.push(cg(CONE(.045,.5+(i%3)*.14,3),i%2?'#6fae42':'#8cc455',Math.cos(a)*r,.26+(i%3)*.06,Math.sin(a)*r,Math.sin(a)*.32,a,Math.cos(a)*.32))}return merge(b)}
+function natGrassBuild(){const N=Math.floor(2600*Q.grass);if(NAT.gIm){scene.remove(NAT.gIm);NAT.gIm.dispose();NAT.gIm=null}if(!N)return;
+  if(!NAT.gMat){NAT.gMat=new THREE.MeshLambertMaterial({vertexColors:true});NAT.gMat.customProgramCacheKey=()=>'natT';
+    NAT.gMat.onBeforeCompile=s=>{s.uniforms.uT=NAT.t;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat sw=sin(uT*1.9+instanceMatrix[3].x*.45+instanceMatrix[3].z*.31)*.14*max(0.,position.y);transformed.x+=sw;transformed.z+=sw*.6;\n#endif')}}
+  const im=new THREE.InstancedMesh(natTuft(),NAT.gMat,N);im.frustumCulled=false;im.receiveShadow=Q.sh>0;im.count=0;scene.add(im);NAT.gIm=im;NAT.n=N;NAT.last=[1e9,1e9]}
+const NAT_G1=C('#3f7f2a'),NAT_G2=C('#7fb83f');const _nm=new THREE.Matrix4(),_nq=new THREE.Quaternion(),_nv=new THREE.Vector3(),_ns=new THREE.Vector3(),_nc=new THREE.Color(),_ny=new THREE.Vector3(0,1,0);
+function natGrassPlace(px,pz){const im=NAT.gIm,cs=.78,R=19,ci=Math.floor(px/cs),cj=Math.floor(pz/cs),n=Math.ceil(R/cs);let k=0;
+  for(let j=-n;j<=n&&k<NAT.n;j++)for(let i=-n;i<=n&&k<NAT.n;i++){const gi=ci+i,gj=cj+j,x=(gi+hash(gi,gj))*cs,z=(gj+hash(gj+71,gi-13))*cs;
+    if((x-px)*(x-px)+(z-pz)*(z-pz)>R*R)continue;const h=H(x,z);if(h<1)continue;const dx=(H(x+.5,z)-h)*2,dz=(H(x,z+.5)-h)*2,ny=1/Math.sqrt(1+dx*dx+dz*dz);if(ny<.82)continue;
+    if(roadK(x,z)>.15||nearPOI(x,z,-12))continue;tcol(_nc,x,h,z,ny);if(!(_nc.g>_nc.r*1.04&&_nc.g>_nc.b*1.05))continue;
+    const s=1+hash(gi*3+1,gj*7)*.8;_nq.setFromAxisAngle(_ny,hash(gi+5,gj+9)*TAU);_nv.set(x,h-.05,z);_ns.set(s,s*(.8+hash(gj,gi)*.5),s);_nm.compose(_nv,_nq,_ns);im.setMatrixAt(k,_nm);
+    _nc.copy(NAT_G1).lerp(NAT_G2,hash(gi*11,gj*5));im.setColorAt(k,_nc);k++}
+  im.count=k;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;NAT.last=[px,pz]}
+function updNature(dt){NAT.t.value=time;const want=mode==='world'&&Q.grass>0;const key=WORLD+'|'+Q.grass+'|'+Q.sh;
+  if(want&&NAT.key!==key){NAT.key=key;natGrassBuild()}if(NAT.gIm)NAT.gIm.visible=want;if(!want||!NAT.gIm||typeof P==='undefined'||!P.pos)return;
+  if(Math.hypot(P.pos.x-NAT.last[0],P.pos.z-NAT.last[1])>4)natGrassPlace(P.pos.x,P.pos.z)}
 // ================= UI helpers
 let pendingGust=false,pendingSage=null,toastT=0,bannerT=0,dlgQ=null,dlgDone=null,rewardOpen=false,mapOpen=false,paused=false,fading=false,lastRegion='';
 function toast(s){const e=$('toast');e.textContent=s;e.style.opacity=1;toastT=3.2}
@@ -4758,7 +4792,7 @@ let last=performance.now(),fpsAcc=0,fpsN=0,fpsT=0,regT=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;step(dt);renderer.render(scene,camera)}
 function step(dt){time+=dt;
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').style.opacity=0}
-  if(waterTex&&mode!=='dungeon')waterTex.offset.set(time*.012,time*.008);
+  if(waterTex&&mode!=='dungeon')waterTex.offset.set(time*.012,time*.008);if(typeof updNature==='function')updNature(dt);
   clouds.forEach(c=>{c.position.x+=dt*2;if(c.position.x>360)c.position.x=-360});
   updTower(dt);if(greatLamp){greatLamp.rotation.y+=dt*.4;greatLamp.position.y+=Math.sin(time*1.5)*.004}
   if(mode==='title'){titleCam(dt);skyMesh.position.copy(camera.position);return}
