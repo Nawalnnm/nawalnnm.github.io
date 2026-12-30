@@ -4056,7 +4056,7 @@ function boatStep(dt,wx,wz,mag){const b=P.boat,M=P.M;
   const m=P.mesh;m.position.copy(P.pos);m.rotation.set(0,P.yaw,0);M.legs[0].rotation.x=M.legs[1].rotation.x=-1.4;M.arms[0].rotation.x=M.arms[1].rotation.x=-.9;M.arms[0].rotation.z=M.arms[1].rotation.z=0;M.cape.rotation.x=.4+Math.min(.8,b.sp*.06);
   m.visible=true;return true}
 function updBoats(dt){for(const b of BOATS){const bob=Math.sin(time*1.6+b.x)*.06;b.m.position.set(b.x,-.05+bob,b.z);b.m.rotation.set(Math.sin(time*1.2+b.z)*.03,b.yaw,Math.sin(time*1.4+b.x)*(P.boat===b?.05:.03));
-    if(b.m.userData.sail)b.m.userData.sail.scale.x=1+Math.min(.5,b.sp*.05);const sm=b.m.userData.sailMat;if(sm&&camera){const d=camera.position.distanceTo(b.m.position),op=d<7?.22+.78*Math.max(0,(d-3.5)/3.5):1;sm.opacity=op;sm.depthWrite=op>.98}b.inter.x=b.x;b.inter.z=b.z;b.inter.r=P.boat?0:3.6}}
+    if(b.m.userData.sail)b.m.userData.sail.scale.x=1+Math.min(.5,b.sp*.05);const sm=b.m.userData.sailMat;if(sm&&camera){const d=camera.position.distanceTo(b.m.position),op=d<10?.12+.88*Math.max(0,(d-5)/5):1;sm.opacity=op;sm.depthWrite=op>.98}b.inter.x=b.x;b.inter.z=b.z;b.inter.r=P.boat?0:3.6}}
 // dive button: shows only while swimming
 function updDiveBtn(){const d=$('bDive'),s=$('bShield');if(!d)return;const sw=mode==='world'&&P&&P.swim&&!P.boat;d.classList.toggle('hide',!sw);if(s)s.classList.toggle('hide',sw||!!P.boat)}
 
@@ -4649,21 +4649,22 @@ function natGround(){const m=MV.clone();m.customProgramCacheKey=()=>'natG';
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vGxz;'+NAT_NOISE)
       .replace('#include <color_fragment>','#include <color_fragment>\nfloat gn=natN(vGxz*.18)*.55+natN(vGxz*.9)*.3+natN(vGxz*5.)*.15;float grn=smoothstep(0.,.08,diffuseColor.g-max(diffuseColor.r,diffuseColor.b));diffuseColor.rgb*=mix(1.,.74+gn*.42,grn);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.08,.82),grn*smoothstep(.62,.8,natN(vGxz*.07+7.))*.6);')};return m}
 function natTuft(){const b=[];for(let i=0;i<6;i++){const a=i/6*TAU+.3,r=.08+(i%3)*.06;b.push(cg(CONE(.045,.5+(i%3)*.14,3),['#4f8f30','#6fae42','#86bd4c'][i%3],Math.cos(a)*r,.26+(i%3)*.06,Math.sin(a)*r,Math.sin(a)*.32,a,Math.cos(a)*.32))}return merge(b)}
-function natGrassBuild(){const N=Math.floor(2600*Math.max(Q.grass,.3));if(NAT.gIm){scene.remove(NAT.gIm);NAT.gIm.dispose();NAT.gIm=null}if(!N)return;
+function natGrassBuild(){const N=Math.floor(3600*Math.max(Q.grass,.33));NAT.R=Q.grass>=1?30:Q.grass>=.5?27:24;if(NAT.gIm){scene.remove(NAT.gIm);NAT.gIm.dispose();NAT.gIm=null}if(!N)return;
   if(!NAT.gMat){NAT.gMat=new THREE.MeshLambertMaterial({vertexColors:true});NAT.gMat.customProgramCacheKey=()=>'natT';
     NAT.gMat.onBeforeCompile=s=>{s.uniforms.uT=NAT.t;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat sw=sin(uT*1.9+instanceMatrix[3].x*.45+instanceMatrix[3].z*.31)*.14*max(0.,position.y);transformed.x+=sw;transformed.z+=sw*.6;\n#endif')}}
   const im=new THREE.InstancedMesh(natTuft(),NAT.gMat,N);im.frustumCulled=false;im.receiveShadow=Q.sh>0;im.count=0;scene.add(im);NAT.gIm=im;NAT.n=N;NAT.last=[1e9,1e9]}
 const NAT_G1=C('#3f7f2a'),NAT_G2=C('#7fb83f');const _nm=new THREE.Matrix4(),_nq=new THREE.Quaternion(),_nv=new THREE.Vector3(),_ns=new THREE.Vector3(),_nc=new THREE.Color(),_ny=new THREE.Vector3(0,1,0);
-function natGrassPlace(px,pz){const im=NAT.gIm,R=20,cs=Math.max(.75,R*Math.sqrt(Math.PI/NAT.n)*1.03),ci=Math.floor(px/cs),cj=Math.floor(pz/cs),n=Math.ceil(R/cs);let k=0;
+function natGrassPlace(px,pz){const im=NAT.gIm,R=NAT.R,cs=Math.max(.75,R*Math.sqrt(Math.PI/NAT.n)*1.03),ci=Math.floor(px/cs),cj=Math.floor(pz/cs),n=Math.ceil(R/cs);let k=0;
   if(!NAT.offs||NAT.offsCs!==cs){NAT.offsCs=cs;NAT.offs=[];for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++)NAT.offs.push([i,j,i*i+j*j]);NAT.offs.sort((a,b)=>a[2]-b[2])}for(const o of NAT.offs){if(k>=NAT.n)break;const gi=ci+o[0],gj=cj+o[1],x=(gi+hash(gi,gj))*cs,z=(gj+hash(gj+71,gi-13))*cs;
     if((x-px)*(x-px)+(z-pz)*(z-pz)>R*R)continue;const h=H(x,z);if(h<1)continue;const dx=(H(x+.5,z)-h)*2,dz=(H(x,z+.5)-h)*2,ny=1/Math.sqrt(1+dx*dx+dz*dz);if(ny<.82)continue;
     if(roadK(x,z)>.15||nearPOI(x,z,-12))continue;tcol(_nc,x,h,z,ny);if(!(_nc.g>_nc.r*1.04&&_nc.g>_nc.b*1.05))continue;
-    const dd=Math.hypot(x-px,z-pz),fe=Math.min(1,(R-dd)/8);if(fe<.06)continue;const s=(.5+hash(gi*3+1,gj*7)*.38)*fe;_nq.setFromAxisAngle(_ny,hash(gi+5,gj+9)*TAU);_nv.set(x,h-.05,z);_ns.set(s,s*(.7+hash(gj,gi)*.35),s);_nm.compose(_nv,_nq,_ns);im.setMatrixAt(k,_nm);
+    const dd=Math.hypot(x-px,z-pz),fe=Math.min(1,(R-dd)/6);if(fe<.06)continue;const s=(.5+hash(gi*3+1,gj*7)*.38)*fe;_nq.setFromAxisAngle(_ny,hash(gi+5,gj+9)*TAU);_nv.set(x,h-.05,z);_ns.set(s,s*(.7+hash(gj,gi)*.35),s);_nm.compose(_nv,_nq,_ns);im.setMatrixAt(k,_nm);
     k++}
   im.count=k;im.instanceMatrix.needsUpdate=true;NAT.last=[px,pz]}
 function updNature(dt){NAT.t.value=time;const want=mode==='world';const key=WORLD+'|'+Q.grass+'|'+Q.sh;
-  if(want&&NAT.key!==key){NAT.key=key;natGrassBuild()}if(NAT.gIm)NAT.gIm.visible=want;if(!want||!NAT.gIm||typeof P==='undefined'||!P.pos)return;
-  if(Math.hypot(P.pos.x-NAT.last[0],P.pos.z-NAT.last[1])>1.5)natGrassPlace(P.pos.x,P.pos.z)}
+  if(want&&NAT.key!==key){NAT.key=key;natGrassBuild()}if(NAT.gIm)NAT.gIm.visible=want;if(!want||!NAT.gIm||typeof P==='undefined'||!P.pos||!camera)return;
+  camera.getWorldDirection(_nv);_nv.y=0;if(_nv.lengthSq()<1e-4)_nv.set(0,0,-1);_nv.normalize();const R=NAT.R,cx=camera.position.x+_nv.x*R*.72,cz=camera.position.z+_nv.z*R*.72;
+  if(Math.hypot(cx-NAT.last[0],cz-NAT.last[1])>2.5)natGrassPlace(cx,cz)}
 // ================= smooth wooden dhow boats: curved plank hull, billowing lateen sail, ropes and a glowing lantern
 function natHull(L,W,D){const NL=20,NC=12,pos=[],col=[],idx=[],wood=C('#8a5a32'),dark=C('#6b4426'),band=C('#2f9c92'),c=new THREE.Color(),rows=[];
   for(let i=0;i<=NL;i++){const t=i/NL,z=(t-.5)*L,s=Math.sin(Math.PI*t),w=W*Math.pow(s,.6)+.03,e=Math.abs(t-.5)*2,top=D*.42+.42*Math.pow(e,2.4)*(t<.5?1.25:.8),keel=-D*.58*Math.pow(s,.35);rows.push([w,top]);
@@ -4681,11 +4682,11 @@ function makeBoat(){const g=new THREE.Group(),L=5.4,W=1.05,D=.9;const hm=new THR
   const H0=natHull(L,W,D),hull=new THREE.Mesh(H0.g,hm);hull.position.set(0,.2,-.25);g.add(hull);
   const dy=.3,hw=t=>{const sn=Math.sin(Math.PI*t),w=W*Math.pow(sn,.6)+.03,e=Math.abs(t-.5)*2,top=D*.42+.42*Math.pow(e,2.4)*(t<.5?1.25:.8),keel=-D*.58*Math.pow(sn,.35);return dy<=keel?0:w*Math.pow(Math.min(1,(dy-keel)/(top-keel)),1/1.7)*.96};
   const ds=new THREE.Shape(),NS=24;for(let i=0;i<=NS;i++){const t=i/NS;ds[i?'lineTo':'moveTo'](hw(t),(t-.5)*L)}for(let i=NS;i>=0;i--){const t=i/NS;ds.lineTo(-hw(t),(t-.5)*L)}
-  const deck=new THREE.Mesh(new THREE.ShapeGeometry(ds),lam('#a8794a'));deck.rotation.x=PI/2;deck.position.set(0,.2+dy,-.25);g.add(deck);
+  const deck=new THREE.Mesh(new THREE.ShapeGeometry(ds),lam('#a8794a',{side:THREE.DoubleSide}));deck.rotation.x=PI/2;deck.position.set(0,.2+dy,-.25);g.add(deck);
   for(let k=-3;k<=3;k++){const t=.5+k*.11,w=hw(t);if(w<.1)continue;const pl=new THREE.Mesh(BOX(w*2,.025,.05),dk);pl.position.set(0,.2+dy+.015,-.25+(t-.5)*L);g.add(pl)}
   const seat=new THREE.Mesh(BOX(1.5,.1,.42),dk);seat.position.set(0,.56,.95);g.add(seat);
   const mast=new THREE.Mesh(CYL(.07,.11,4.6,8),dk);mast.position.set(0,2.7,-.6);mast.rotation.x=-.08;g.add(mast);
-  const F=new V3(0,1.25,-3.0),T=new V3(0,5.3,1.6),B=new V3(0,.95,1.5);
+  const F=new V3(0,1.2,-2.9),T=new V3(0,4.7,1.5),B=new V3(0,.95,1.45);
   const yard=new THREE.Mesh(CYL(.045,.06,F.distanceTo(T)+.4,6),dk);yard.position.copy(F).lerp(T,.5);yard.quaternion.setFromUnitVectors(new V3(0,1,0),T.clone().sub(F).normalize());g.add(yard);
   const sMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:1});const sl=new THREE.Mesh(natSail(F,T,B,'#f1e6cf'),sMat);g.userData.sailMat=sMat;const sw=new THREE.Group();sw.add(sl);g.add(sw);g.userData.sail=sw;
   const rp=new THREE.LineBasicMaterial({color:C('#3a2a1a')}),line=(a,b)=>{const q=new THREE.BufferGeometry().setFromPoints([a,b]);g.add(new THREE.Line(q,rp))};
