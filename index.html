@@ -4707,6 +4707,40 @@ function makeBoat(){const g=new THREE.Group(),L=5.4,W=1.05,D=.9;const hm=new THR
   const lan=new THREE.Mesh(BOX(.16,.22,.16),new THREE.MeshBasicMaterial({color:C('#ffd27a')}));lan.position.set(.55,1.45,2.05);g.add(lan);
   const gs=new THREE.Sprite(new THREE.SpriteMaterial({map:natGlowTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.85}));gs.scale.set(1.5,1.5,1);gs.position.copy(lan.position);g.add(gs);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
+// ================= surface detail on every built shape: stone and wood grain, dark cracks and moss on top of stone (world only)
+NAT.moss={value:1};NAT.wet={value:0};
+const NAT_N3='float natH3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float natN3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(natH3(i),natH3(i+vec3(1,0,0)),f.x),mix(natH3(i+vec3(0,1,0)),natH3(i+vec3(1,1,0)),f.x),f.y),mix(mix(natH3(i+vec3(0,0,1)),natH3(i+vec3(1,0,1)),f.x),mix(natH3(i+vec3(0,1,1)),natH3(i+vec3(1,1,1)),f.x),f.y),f.z);}';
+MV.customProgramCacheKey=()=>'natMV';
+MV.onBeforeCompile=s=>{s.uniforms.uMoss=NAT.moss;s.uniforms.uWet=NAT.wet;
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;varying vec3 vNw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 wp4=vec4(transformed,1.);vec3 n0=objectNormal;\n#ifdef USE_INSTANCING\nwp4=instanceMatrix*wp4;n0=mat3(instanceMatrix)*n0;\n#endif\nvWp=(modelMatrix*wp4).xyz;vNw=normalize(mat3(modelMatrix)*n0);');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;varying vec3 vNw;uniform float uMoss;uniform float uWet;'+NAT_N3)
+    .replace('#include <color_fragment>','#include <color_fragment>\nvec3 dc=diffuseColor.rgb;float mx=max(dc.r,max(dc.g,dc.b)),sat=mx-min(dc.r,min(dc.g,dc.b));float n1=natN3(vWp*1.6),n2=natN3(vWp*5.5+7.);\ndiffuseColor.rgb*=.84+(n1*.6+n2*.4)*.3;float stone=1.-smoothstep(.07,.2,sat);\ndiffuseColor.rgb*=1.-stone*smoothstep(.66,.74,n2)*.3;\nfloat moss=uMoss*stone*smoothstep(.5,.85,vNw.y)*smoothstep(.42,.62,natN3(vWp*.45+3.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.42,.17)*(.75+n2*.5),moss*.85);\ndiffuseColor.rgb*=1.-uWet*.18;')};
+(function(){const add=(m)=>{const ob=m.onBeforeCompile;m.onBeforeCompile=s=>{ob&&ob(s);s.uniforms.uWet=NAT.wet;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWet;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=1.-uWet*.2;')}};
+  const og=natGround;natGround=function(){const m=og();if(m!==MV){const k=m.customProgramCacheKey;add(m);m.customProgramCacheKey=()=>'natGW'}return m}})();
+// ================= rain storms with lightning and thunder (Worlds 1 and 2), film grain and a little more contrast
+NAT.storm={s:0,on:false,next:150+Math.random()*90,left:0,flash:0,bolt:6,rain:null,base:null};
+function natRainBuild(){const N=lowEnd||Q.tree<.8?450:1000,p=new Float32Array(N*6);for(let i=0;i<N;i++){const x=(Math.random()-.5)*50,y=Math.random()*24,z=(Math.random()-.5)*50;p.set([x,y,z,x+.06,y+.75,z],i*6)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:C('#b8cde0'),transparent:true,opacity:0,depthWrite:false}));m.frustumCulled=false;scene.add(m);NAT.storm.rain=m}
+(function(){const gr=document.createElement('canvas');gr.width=gr.height=128;const x=gr.getContext('2d'),id=x.createImageData(128,128);for(let i=0;i<id.data.length;i+=4){const v=Math.random()*255;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=255}x.putImageData(id,0,0);
+  const d=document.createElement('div');d.id='grain';d.style.cssText='position:fixed;inset:-64px;pointer-events:none;z-index:1;opacity:'+(lowEnd?.035:.055)+';'+(lowEnd?'':'mix-blend-mode:overlay;')+'background-image:url('+gr.toDataURL()+')';cv.after(d);NAT.grain=d;
+  const f=document.createElement('div');f.id='flash';f.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2;background:#e8f0ff;opacity:0';cv.after(f);NAT.flashEl=f;
+  if(!lowEnd)try{cv.style.filter='saturate(1.12) contrast(1.1)'}catch(e){}})();
+function updStorm(dt){const S=NAT.storm,ok=mode==='world'&&(WORLD===1||WORLD===2);
+  if(ok){if(!S.on){S.next-=dt;if(S.next<=0){S.on=true;S.left=45+Math.random()*25}}else{S.left-=dt;if(S.left<=0){S.on=false;S.next=180+Math.random()*120}}}
+  const tgt=ok&&S.on?1:0;S.s+=(tgt-S.s)*Math.min(1,dt*.35);if(S.s<.002&&tgt===0)S.s=0;
+  if(S.s<=0){if(S.rain)S.rain.visible=false;if(S.base){renderer.toneMappingExposure=S.base.ex;if(scene.fog&&S.base.fog)scene.fog.color.copy(S.base.fog);S.base=null}NAT.wet.value=Math.max(0,NAT.wet.value-dt*.05);if(NAT.flashEl)NAT.flashEl.style.opacity=0;return}
+  if(!S.base)S.base={ex:renderer.toneMappingExposure,fog:scene.fog?scene.fog.color.clone():null};if(!S.rain)natRainBuild();const r=S.rain;r.visible=true;r.material.opacity=.55*S.s;
+  const a=r.geometry.attributes.position.array,cx=camera.position.x,cy=camera.position.y,cz=camera.position.z,fall=24*dt,wind=3*dt;
+  for(let i=0;i<a.length;i+=6){a[i+1]-=fall;a[i+4]-=fall;a[i]+=wind;a[i+3]+=wind;let dx=a[i]-cx,dz=a[i+2]-cz;
+    if(a[i+1]<cy-10){const ny=cy+12+Math.random()*4;a[i+4]=ny+.75;a[i+1]=ny}if(dx>25){a[i]-=50;a[i+3]-=50}else if(dx<-25){a[i]+=50;a[i+3]+=50}if(dz>25){a[i+2]-=50;a[i+5]-=50}else if(dz<-25){a[i+2]+=50;a[i+5]+=50}}
+  r.geometry.attributes.position.needsUpdate=true;NAT.wet.value=Math.min(1,NAT.wet.value+dt*.08*S.s);
+  S.bolt-=dt;if(S.s>.8&&S.bolt<=0){S.bolt=6+Math.random()*9;S.flash=1;setTimeout(()=>{try{if(typeof nz==='function'){nz(1.6,.32,160);nz(.5,.25,420)}}catch(e){}},500+Math.random()*900)}
+  S.flash=Math.max(0,S.flash-dt*3.5);const fl=S.flash>0?(S.flash>.7||(S.flash>.35&&S.flash<.5)?S.flash:S.flash*.3):0;
+  renderer.toneMappingExposure=S.base.ex*(1-.42*S.s)+fl*1.2;if(NAT.flashEl)NAT.flashEl.style.opacity=(fl*.45).toFixed(3);
+  if(scene.fog&&S.base.fog){scene.fog.color.copy(S.base.fog).lerp(C('#8a9aa8'),.7*S.s)}}
+const _natUpd=updNature;updNature=function(dt){_natUpd(dt);NAT.moss.value=mode==='world'?1:0;try{updStorm(dt)}catch(e){}if(NAT.grain)NAT.grain.style.transform='translate('+((Math.random()*64)|0)+'px,'+((Math.random()*64)|0)+'px)'};
+window.__natStorm=(on)=>{const S=NAT.storm;if(on){S.on=true;S.left=60;S.s=1}else{S.on=false;S.next=9999}};
+window.__nat=NAT;window.__MV=MV;
 // ================= UI helpers
 let pendingGust=false,pendingSage=null,toastT=0,bannerT=0,dlgQ=null,dlgDone=null,rewardOpen=false,mapOpen=false,paused=false,fading=false,lastRegion='';
 function toast(s){const e=$('toast');e.textContent=s;e.style.opacity=1;toastT=3.2}
