@@ -2755,7 +2755,7 @@ function scatter(){
     const im=new THREE.InstancedMesh(TREEG[k],MV,L.length);im.castShadow=k!=='grass'&&k!=='coral'&&Q.sh>0;im.receiveShadow=true;
     L.forEach((a,i)=>{e.set(0,rnd()*TAU,0);if(k==='rock'||k==='drock')e.set(rnd()*.5,rnd()*TAU,rnd()*.5);q.setFromEuler(e);s.set(a[3],a[3]*(k==='rock'||k==='drock'?.6+rnd()*.7:1),a[3]);pv.set(a[0],a[1]-.1,a[2]);mtx.compose(pv,q,s);im.setMatrixAt(i,mtx);
       const j=.85+rnd()*.3;cc.setRGB(j,j*(.95+rnd()*.1),j);im.setColorAt(i,cc);
-      if(k==='oak'||k==='pine')addCol({x:a[0],z:a[2],r:.5*a[3]+.15,top:a[1]+9});
+      if(k==='oak')addCol({x:a[0],z:a[2],r:.5*a[3]+.15,top:a[1]+5.3*a[3]});else if(k==='pine')addCol({x:a[0],z:a[2],r:.5*a[3]+.15,top:a[1]+4*a[3],roof:{y0:a[1]+4*a[3],h:1.8*a[3],r:a[3]}});
       else if(k==='palm')addCol({x:a[0],z:a[2],r:.35,top:a[1]+9});
       else if(k==='rock'||k==='drock'){if(a[3]>.9)addCol({x:a[0],z:a[2],r:.85*a[3],top:a[1]-.1+s.y*1.05})}
     });
@@ -3229,11 +3229,12 @@ let slowT=0;
 const IN={dive:false,mx:0,my:0,jump:false,jumpP:false,atkP:false,rollP:false,dash:false,guard:false,guardP:false,actP:false,gustP:false};
 const curG=()=>mode==='dungeon'&&dun?dun.group:worldG;
 function baseGround(x,z){if(mode==='dungeon'){const {c,r}=w2c(x,z);return cellAt(c,r)==='.'?0:-60}return H(x,z)}
+function cTop(o,x,z){const f=o.roof;if(!f)return o.top;const dx=x-o.x,dz=z-o.z;let q;if(f.sq){const c=Math.cos(f.ry||0),s=Math.sin(f.ry||0);q=Math.max(Math.abs(dx*c-dz*s),Math.abs(dx*s+dz*c))}else q=Math.hypot(dx,dz);return Math.max(o.top,f.y0+f.h*(1-q/f.r))}
 function groundAt(x,z,foot){let g=baseGround(x,z),on=null;const L=nearCols(x,z);
-  for(const o of L){if(o.off||o.top>foot+.6)continue;const ins=o.r!=null?((x-o.x)**2+(z-o.z)**2<o.r*o.r):(Math.abs(x-o.x)<o.hw&&Math.abs(z-o.z)<o.hd);if(ins&&o.top>g){g=o.top;on=o}}
+  for(const o of L){if(o.off)continue;const tp=cTop(o,x,z);if(tp>foot+.6)continue;const ins=o.r!=null?((x-o.x)**2+(z-o.z)**2<o.r*o.r):(Math.abs(x-o.x)<o.hw&&Math.abs(z-o.z)<o.hd);if(ins&&tp>g){g=tp;on=o}}
   return{g,on}}
 function collide(pos,r,foot,head){const L=nearCols(pos.x,pos.z);let hit=null;
-  for(const o of L){if(o.off||o.top<=foot+.55||o.bot>=foot+head)continue;
+  for(const o of L){if(o.off||cTop(o,pos.x,pos.z)<=foot+.55||o.bot>=foot+head)continue;
     if(o.r!=null){const dx=pos.x-o.x,dz=pos.z-o.z,d=Math.hypot(dx,dz),m=o.r+r;if(d<m&&d>1e-4){pos.x+=dx/d*(m-d);pos.z+=dz/d*(m-d);hit=o}}
     else{const dx=pos.x-o.x,dz=pos.z-o.z,px=o.hw+r-Math.abs(dx),pz=o.hd+r-Math.abs(dz);if(px>0&&pz>0){if(px<pz)pos.x+=Math.sign(dx||1)*px;else pos.z+=Math.sign(dz||1)*pz;hit=o}}}
   return hit}
@@ -3364,7 +3365,7 @@ function makeGlider(){const g=new THREE.Group();const sh=new THREE.Shape();sh.mo
   const bar=new THREE.Mesh(CYL(.04,.04,.5,4),lam('#5a3a1a'));bar.rotation.z=PI/2;bar.position.y=-1.6;g.add(bar);g.scale.setScalar(.01);return g}
 function updGlider(dt){if(!gliderM){gliderM=makeGlider();scene.add(gliderM)}const k=gliderM.scale.x,tk=P.glide?1:.01;const nk=k+(tk-k)*Math.min(1,dt*(P.glide?14:10));gliderM.scale.setScalar(nk);gliderM.visible=nk>.05;
   gliderM.position.set(P.pos.x,P.pos.y+3.35,P.pos.z);gliderM.rotation.set(Math.sin(time*2)*.04,P.yaw,Math.sin(time*1.6)*.06)}
-function canClimb(o){if(o.off||o.block||o.ice||o.plat||o.top<P.pos.y+.7)return false;if(mode==='dungeon')return !!o.climb;return (o.r==null||o.r>.62)&&o.top<P.pos.y+70}
+function canClimb(o){if(o.off||o.block||o.ice||o.plat||(o.roof?o.roof.y0+o.roof.h:o.top)<P.pos.y+.7)return false;if(mode==='dungeon')return !!o.climb;return (o.r==null||o.r>.62)&&o.top<P.pos.y+70}
 function wallNormal(o){if(o.r!=null){let nx=o.x-P.pos.x,nz=o.z-P.pos.z;const l=Math.hypot(nx,nz)||1;return[nx/l,nz/l]}const dx=P.pos.x-o.x,dz=P.pos.z-o.z;return Math.abs(dx)/o.hw>Math.abs(dz)/o.hd?[-Math.sign(dx),0]:[0,-Math.sign(dz)]}
 function climbStep(dt,wx,wz,mag){const o=P.climb,M=P.M;
   if(o.off||stamTired||P.stam<=0){P.climb=null;return false}
@@ -3373,7 +3374,7 @@ function climbStep(dt,wx,wz,mag){const o=P.climb,M=P.M;
   const into=wx*nx+wz*nz,side=wx*-nz+wz*nx;let up=0;
   if(mag>.12){if(into>-.4)up=3.4*mag;else{P.climb=null;return false}}
   P.climbing=up>0;P.pos.y+=up*dt;P.pos.x+=(nx*1.5+(-nz)*side*1.6*mag)*dt;P.pos.z+=(nz*1.5+nx*side*1.6*mag)*dt;P.vel.set(0,0,0);P.onG=false;
-  if(P.pos.y>=o.top-.62){P.pos.y=o.top+.02;P.pos.x+=nx*.95;P.pos.z+=nz*.95;P.climb=null;P.onG=true;P.climbing=false;puff(P.pos.x,P.pos.y+.2,P.pos.z,'#ffffff',6,2);return false}
+  if(P.pos.y>=cTop(o,P.pos.x,P.pos.z)-.62){P.pos.x+=nx*.95;P.pos.z+=nz*.95;P.pos.y=cTop(o,P.pos.x,P.pos.z)+.02;P.climb=null;P.onG=true;P.climbing=false;puff(P.pos.x,P.pos.y+.2,P.pos.z,'#ffffff',6,2);return false}
   const h2=collide(P.pos,.42,P.pos.y,1.8);if(!h2){P.climb=null;return false}
   const m=P.mesh;m.position.copy(P.pos);m.rotation.y=P.yaw;m.rotation.x=0;P.ph+=dt*up*3;const s=Math.sin(P.ph);
   M.arms[0].rotation.x=-2.6+s*.4;M.arms[1].rotation.x=-2.6-s*.4;M.arms[0].rotation.z=M.arms[1].rotation.z=0;M.legs[0].rotation.x=-.5+s*.5;M.legs[1].rotation.x=-.5-s*.5;M.cape.rotation.x=.1;
@@ -3832,7 +3833,7 @@ function buildShrines(){for(let i=0;i<SHRINES.length;i++){const [x,z]=SHRINES[i]
    g.push(cg(CYL(3.2,3.6,.6,8),'#8a97a6',x,y+.3,z),cg(BOX(4,3.6,4),'#9fb3c6',x,y+2.4,z),cg(BOX(1.8,2.6,.2),'#12303a',x,y+1.9,z+2.02));
    worldG.add(vmesh(g,true));const roof=new THREE.Mesh(CONE(3.4,2.2,4),new THREE.MeshLambertMaterial({color:C('#2fb3a5'),emissive:C('#000')}));roof.position.set(x,y+5.3,z);roof.rotation.y=PI/4;roof.castShadow=true;worldG.add(roof);
    const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:C('#7ff3e6'),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));gl.scale.set(6,6,1);gl.position.set(x,y+6.8,z);worldG.add(gl);shrineVis[i]={roof,gl,id:sid};
-   addCol({x,z,hw:2,hd:2,top:y+4.2});worldInter.push({x,z:z+3.4,r:2.6,kind:'shrine',id:sid,label:'p_shrine',out:[x,z+5.5,0]})}
+   addCol({x,z,hw:2,hd:2,top:y+4.2,roof:{y0:y+4.2,h:2.2,r:3.4*.7071,sq:1,ry:0}});worldInter.push({x,z:z+3.4,r:2.6,kind:'shrine',id:sid,label:'p_shrine',out:[x,z+5.5,0]})}
   const SPOTS=WORLD>=3?[[-6,128],[60,20],[-60,20]]:WORLD===2?[[-6,128],[60,-20],[-70,-60]]:[[-5,127],[106,-2],[-106,48],[20,-106]];if(WORLD===1)buildGreatStatue();
   for(const [sx,sz] of SPOTS){const sy=H(sx,sz);const g=[cg(CYL(1.6,1.9,1,8),'#b9ab90',sx,sy+.5,sz),cg(CYL(.6,.8,3.4,8),'#f1e8d4',sx,sy+2.7,sz),cg(SPH(.8,1),'#f1e8d4',sx,sy+4.8,sz),cg(BOX(3,.3,.5),'#f1e8d4',sx,sy+3.8,sz)];
    worldG.add(vmesh(g,true));const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.13,6,18),glow('#ffd45c',1.4));ring.position.set(sx,sy+4.8,sz);worldG.add(ring);
@@ -4199,7 +4200,7 @@ function buildStructures2(){
    addCol({x:0,z:0,r:8.4,top:y0+.5,bot:-50});addCol({x:0,z:0,r:2.4,top:y0+14,bot:-50})}
   // dusk harbor village
   {const g=[],houses=[[-14,140,0],[15,138,.2],[-18,160,-.15],[18,162,.1],[-4,168,0]];
-   for(const [x,z,ry] of houses){const y=H(x,z);g.push(cg(BOX(7,4,6),'#efe0d0',x,y+2,z,0,ry),cg(CONE(5.4,2.6,4),'#7a4a9a',x,y+5.3,z,0,ry+PI/4),cg(BOX(1.4,2.4,.2),'#3a2a5a',x+Math.sin(ry)*3.02,y+1.2,z+Math.cos(ry)*3.02,0,ry));boxCol(x,z,7,6,y+4.5,null,ry)}
+   for(const [x,z,ry] of houses){const y=H(x,z);g.push(cg(BOX(7,4,6),'#efe0d0',x,y+2,z,0,ry),cg(CONE(5.4,2.6,4),'#7a4a9a',x,y+5.3,z,0,ry+PI/4),cg(BOX(1.4,2.4,.2),'#3a2a5a',x+Math.sin(ry)*3.02,y+1.2,z+Math.cos(ry)*3.02,0,ry));boxCol(x,z,7,6,y+4,null,ry).roof={y0:y+4,h:2.6,r:5.4*.7071,sq:1,ry}}
    for(let i=0;i<8;i++){const x=-20+i*6,z=148+Math.sin(i)*4,y=H(x,z);g.push(cg(CYL(.08,.1,3,5),'#3a2a1a',x,y+1.5,z));const lm=new THREE.Mesh(SPH(.25,1),glow('#ffcf6a',1.6));lm.position.set(x,y+3.1,z);worldG.add(lm)}
    worldG.add(vmesh(g,true));
    npcObjs={};buildStall(-7,140.6,0,'#7a4a9a','#efe2ff');for(const [k,x,z,robe,head,ex,ry] of [['trader',-7,142.2,'#5a2a6a','#f3ead6','bag',PI],['guide',8,145,'#2a4a6a','#ffffff',null,PI]]){const n=makeNPC(robe,head,ex);const y=H(x,z);n.position.set(x,y,z);n.rotation.y=ry;worldG.add(n);npcObjs[k]=n;addCol({x,z,r:.55,top:y+2});worldInter.push({x,z,r:3,kind:'npc',id:k,label:k==='trader'?'p_shop':'p_talk'})}}
@@ -4253,7 +4254,7 @@ function buildStructures3(){
   {const y0=H(0,0),g=[];g.push(cg(CYL(9,10,1,8),'#2a2436',0,y0+.5,0),cg(BOX(14,12,12),'#3a3250',0,y0+6,-1),cg(BOX(5,6,.3),'#0c0818',0,y0+3,5.05));for(const [dx,dz] of[[-7,-6],[7,-6],[-7,5],[7,5]])g.push(cg(CYL(1.6,1.9,18,6),'#2a2436',dx,y0+9,dz),cg(CONE(2.2,4,6),'#ffe066',dx,y0+20,dz));
    worldG.add(vmesh(g,true));boxCol(0,-1,14,12,y0+12);for(const [dx,dz] of[[-7,-6],[7,-6],[-7,5],[7,5]])addCol({x:dx,z:dz,r:1.9,top:y0+18});worldInter.push({x:0,z:7,r:3.2,kind:'storm',id:'ember6',label:'p_enter',out:[0,10,0]});addTempleGlow('ember6',0,y0+24,0)}
   // ember camp
-  {const g=[],houses=[[-14,140,0],[15,138,.2],[-18,160,-.15],[18,162,.1]];for(const [x,z,ry] of houses){const y=H(x,z);g.push(cg(BOX(7,4,6),'#5a4a40',x,y+2,z,0,ry),cg(CONE(5.4,2.6,4),'#a8402a',x,y+5.3,z,0,ry+PI/4),cg(BOX(1.4,2.4,.2),'#2a1a10',x+Math.sin(ry)*3.02,y+1.2,z+Math.cos(ry)*3.02,0,ry));boxCol(x,z,7,6,y+4.5,null,ry)}
+  {const g=[],houses=[[-14,140,0],[15,138,.2],[-18,160,-.15],[18,162,.1]];for(const [x,z,ry] of houses){const y=H(x,z);g.push(cg(BOX(7,4,6),'#5a4a40',x,y+2,z,0,ry),cg(CONE(5.4,2.6,4),'#a8402a',x,y+5.3,z,0,ry+PI/4),cg(BOX(1.4,2.4,.2),'#2a1a10',x+Math.sin(ry)*3.02,y+1.2,z+Math.cos(ry)*3.02,0,ry));boxCol(x,z,7,6,y+4,null,ry).roof={y0:y+4,h:2.6,r:5.4*.7071,sq:1,ry}}
    {const y=H(0,146);g.push(cg(CYL(1.4,1.6,.6,8),'#3a3030',0,y+.3,146));const f=new THREE.Mesh(CONE(.9,1.8,6),glow('#ff8a2a',1.8));f.position.set(0,y+1.4,146);worldG.add(f)}worldG.add(vmesh(g,true));addCol({x:0,z:146,r:1.6,top:H(0,146)+.6});
    npcObjs={};buildStall(-7,140.6,0,'#a8402a','#f2d2a0');for(const [k,x,z,robe,head,ex,ry] of [['trader3',-7,142.2,'#6a3a2a','#f3ead6','bag',PI],['guide3',7,142,'#3a3a5a','#ffffff',null,PI]]){const n=makeNPC(robe,head,ex);const y=H(x,z);n.position.set(x,y,z);n.rotation.y=ry;worldG.add(n);npcObjs[k]=n;addCol({x,z,r:.55,top:y+2});worldInter.push({x,z,r:3,kind:'npc',id:k,label:k==='trader3'?'p_shop':'p_talk'})}}
   for(const k of W3_TEMPLES)templeAt(k,POI[k][0],POI[k][1]);
@@ -4380,7 +4381,7 @@ function tcolX(o,x,y,z,ny){const W=WX[WORLD],P2=W.pal,b=biomeX(x,z),w0=1-b.d-b.l
   const sl=1-ny;if(sl>.25)o.lerp(c.rock,sat((sl-.25)*3)*.7);const r=Math.hypot(x,z);if(r<30)o.lerp(c.center,sat((30-r)/10)*.6);return o}
 function buildStructuresX(){const n=WORLD,W=WX[n],V=W.village;npcObjs={};
   {const y0=H(0,0),g=[];g.push(cg(CYL(8,8.6,.6,16),V.wall,0,y0+.3,0));if(n===4){g.push(cg(CYL(1.2,1.6,10,8),'#cfe8f6',0,y0+5,0),cg(new THREE.OctahedronGeometry(3,0),'#dff6ff',0,y0+12.5,0))}else{g.push(cg(CYL(.6,1.4,12,8),'#3a3a6a',0,y0+6,0),cg(new THREE.OctahedronGeometry(2.6,0),'#ffe6a0',0,y0+14,0))}worldG.add(vmesh(g,true));addCol({x:0,z:0,r:8.4,top:y0+.6,bot:-50});addCol({x:0,z:0,r:1.6,top:y0+10,bot:-50});addTempleGlow('w'+n+'heart',0,y0+14,0)}
-  {const g=[],houses=[[-16,140,0],[15,138,.2],[-18,160,-.15],[18,162,.1],[-4,168,0]];for(const [x,z,ry] of houses){const y=H(x,z);g.push(cg(BOX(7,4,6),V.wall,x,y+2,z,0,ry),cg(CONE(5.4,2.6,4),V.roof,x,y+5.3,z,0,ry+PI/4),cg(BOX(1.4,2.4,.2),'#2a1a10',x+Math.sin(ry)*3.02,y+1.2,z+Math.cos(ry)*3.02,0,ry));boxCol(x,z,7,6,y+4.5,null,ry)}worldG.add(vmesh(g,true));
+  {const g=[],houses=[[-16,140,0],[15,138,.2],[-18,160,-.15],[18,162,.1],[-4,168,0]];for(const [x,z,ry] of houses){const y=H(x,z);g.push(cg(BOX(7,4,6),V.wall,x,y+2,z,0,ry),cg(CONE(5.4,2.6,4),V.roof,x,y+5.3,z,0,ry+PI/4),cg(BOX(1.4,2.4,.2),'#2a1a10',x+Math.sin(ry)*3.02,y+1.2,z+Math.cos(ry)*3.02,0,ry));boxCol(x,z,7,6,y+4,null,ry).roof={y0:y+4,h:2.6,r:5.4*.7071,sq:1,ry}}worldG.add(vmesh(g,true));
    buildStall(-7,140.6,0,V.stallA,V.stallB);const [[tk,tc],[gk,gc]]=V.npc;for(const [k,x,z,robe,ex,ry] of [[tk,-7,142.2,tc,'bag',PI],[gk,8,145,gc,null,PI]]){const m=makeNPC(robe,'#ffffff',ex);const y=H(x,z);m.position.set(x,y,z);m.rotation.y=ry;worldG.add(m);npcObjs[k]=m;addCol({x,z,r:.55,top:y+2});worldInter.push({x,z,r:3,kind:'npc',id:k,label:k===tk?'p_shop':'p_talk'})}}
   for(const id in W.temples){const [cx,cz,wc,tc]=W.temples[id];const y=H(cx,cz),g=[];g.push(cg(BOX(14,7,12),wc,cx,y+3.5,cz-2),cg(BOX(15,1.2,13),tc,cx,y+7.6,cz-2),cg(CONE(6,7,6),tc,cx,y+11.7,cz-2),cg(BOX(4.6,5,.3),'#0a0a14',cx,y+2.5,cz+4.05));for(const s of[-1,1])g.push(cg(CYL(.8,1,9,6),wc,cx+s*8,y+4.5,cz+4),cg(new THREE.OctahedronGeometry(1,0),tc,cx+s*8,y+10,cz+4));worldG.add(vmesh(g,true));
    boxCol(cx,cz-2,14,12,y+8);addCol({x:cx-8,z:cz+4,r:1,top:y+9});addCol({x:cx+8,z:cz+4,r:1,top:y+9});worldInter.push({x:cx,z:cz+6,r:3.2,kind:'dun',id,label:'p_enter',out:[cx,cz+9,0]});addTempleGlow(id,cx,y+16,cz-2);
