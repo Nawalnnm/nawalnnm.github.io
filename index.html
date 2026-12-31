@@ -3425,7 +3425,17 @@ function tryPushInstant(b,dc,dr){const nc=b.c+dc,nr=b.r+dr;if(b.willSink||!cellF
 function fanDone(f){if(dun.D.shrine){const n=dun.fans.filter(q=>q.done).length;toast(n+' / '+dun.fans.length);return}if(dun.id==='sand'){dun.bridge.forEach(b=>{b.up=true;dun.cells[b.r][b.c]='.'});toast(t('t_bridge'))}else{openDoor('4');toast(t('t_doorOpen'))}}
 
 // ================= enemies
-function enemyTier(x,z){const t=enemyTier0(x,z);if(WORLD!==1||t.startsWith('f_')||TIERS[t].gem)return t;const near=mode==='world'&&Math.hypot(x-POI.village[0],z-POI.village[1])<70;return t!=='gold'&&Math.random()<(near?.04:.12)?'gold':t}
+// World 1 gets harder as Rayan gets stronger: stars, shop upgrades and shrines raise the strongest enemy colour allowed
+const TIER_ORDER=['red','blue','black','silver','gold'];
+let lastMaxTier=null;
+function retierWorld(){if(WORLD!==1||mode!=='world')return;const mx=maxTierIdx();if(lastMaxTier===null){lastMaxTier=mx;return}if(mx<=lastMaxTier){lastMaxTier=mx;return}lastMaxTier=mx;
+  for(const e of ents){if(e.dead||!e.tier||!TIER_ORDER.includes(e.tier)||Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)<35)continue;const t=enemyTier(e.pos.x,e.pos.z);if(TIER_ORDER.indexOf(t)<=TIER_ORDER.indexOf(e.tier))continue;
+    const m=makeGrunt(t,e.kind!=='blob');const par=e.mesh.parent;par&&par.remove(e.mesh);m.position.copy(e.pos);(par||curG()).add(m);e.mesh=m;e.tier=t;const T=TIERS[t];e.max=e.hp=T.hp*HARD;e.dmg=T.dmg;e.spd=T.spd*1.15;if(T.big){m.scale.setScalar(T.big);e.r=.6*T.big}}}
+function playerPower(){const u=save.up||{};return (save.stars||[]).length+(u.sword||0)+(u.heart||0)+Math.floor(((save.shrines||[]).length)/2)}
+function maxTierIdx(){const p=playerPower();return p>=6?4:p>=4?3:p>=2?2:1}
+function enemyTier(x,z){let t=enemyTier0(x,z);if(WORLD!==1||t.startsWith('f_')||TIERS[t].gem)return t;const mx=maxTierIdx();const near=mode==='world'&&Math.hypot(x-POI.village[0],z-POI.village[1])<70;
+  if(mx>=4&&t!=='gold'&&Math.random()<(near?.04:.12))t='gold';let i=TIER_ORDER.indexOf(t);if(i>mx)i=mx;
+  if(mx===1&&i===1&&mode==='world'&&Math.hypot(x-POI.village[0],z-POI.village[1])<140)i=0;return TIER_ORDER[i]}
 function enemyTier0(x,z){const R=a=>a[Math.floor(Math.random()*a.length)];
   const fuse=pool=>{const a=R(pool);let b=R(BASE_T);while(b===a)b=R(BASE_T);return fusionTier(a,b)};
   if(WORLD>=4){const W=WX[WORLD];if(Math.random()<W.gc&&(mode==='dungeon'||Math.hypot(x-POI.village[0],z-POI.village[1])>60))return W.giant;if(mode==='dungeon')return R([W.weak,W.strong,W.strong]);return Math.hypot(x-POI.village[0],z-POI.village[1])<80?W.weak:R([W.weak,W.strong,W.strong])}
@@ -4742,6 +4752,7 @@ function updStorm(dt){const S=NAT.storm,ok=mode==='world'&&(WORLD===1||WORLD===2
 const _natUpd=updNature;updNature=function(dt){_natUpd(dt);NAT.moss.value=mode==='world'?1:0;try{updStorm(dt)}catch(e){}if(NAT.grain)NAT.grain.style.transform='translate('+((Math.random()*64)|0)+'px,'+((Math.random()*64)|0)+'px)'};
 window.__natStorm=(on)=>{const S=NAT.storm;if(on){S.on=true;S.left=60;S.s=1}else{S.on=false;S.next=9999}};
 window.__nat=NAT;window.__MV=MV;
+let retierT=0;
 // ================= UI helpers
 let pendingGust=false,pendingSage=null,toastT=0,bannerT=0,dlgQ=null,dlgDone=null,rewardOpen=false,mapOpen=false,paused=false,fading=false,lastRegion='';
 function toast(s){const e=$('toast');e.textContent=s;e.style.opacity=1;toastT=3.2}
@@ -4874,7 +4885,7 @@ let last=performance.now(),fpsAcc=0,fpsN=0,fpsT=0,regT=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;step(dt);renderer.render(scene,camera)}
 function step(dt){time+=dt;
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').style.opacity=0}
-  if(waterTex&&mode!=='dungeon')waterTex.offset.set(time*.012,time*.008);if(typeof updNature==='function')updNature(dt);
+  if(waterTex&&mode!=='dungeon')waterTex.offset.set(time*.012,time*.008);if(typeof updNature==='function')updNature(dt);retierT=(retierT||0)+dt;if(retierT>1){retierT=0;try{retierWorld()}catch(_){}}
   clouds.forEach(c=>{c.position.x+=dt*2;if(c.position.x>360)c.position.x=-360});
   updTower(dt);if(greatLamp){greatLamp.rotation.y+=dt*.4;greatLamp.position.y+=Math.sin(time*1.5)*.004}
   if(mode==='title'){titleCam(dt);skyMesh.position.copy(camera.position);return}
