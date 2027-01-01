@@ -3,6 +3,9 @@
       "target": {
         "namespace": "android_app",
         "package_name": "io.github.nawalnnm.twa",
-        "sha256_cert_fingerprints": ["5E:B5:0E:90:5D:C7:70:BF:FB:71:35:9B:E6:41:A4:46:25:12:3F:22:28:6B:E1:20:30:B6:CB:64:49:5C:FC:0A"]
+        "sha256_cert_fingerprints": [
+          "50:85:55:CD:2F:1D:5F:0E:D8:1E:27:53:58:66:B6:D1:58:F3:12:55:D6:43:49:49:C6:B3:B4:19:30:50:CA:2F",
+          "5E:B5:0E:90:5D:C7:70:BF:FB:71:35:9B:E6:41:A4:46:25:12:3F:22:28:6B:E1:20:30:B6:CB:64:49:5C:FC:0A"
+        ]
       }
     }]
